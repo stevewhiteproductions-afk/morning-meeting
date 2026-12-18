@@ -258,7 +258,13 @@ body.has-tray #trayBtn{display:inline-flex}
 #linkEd .tc-g svg{width:100%;height:100%}
 #linkEd .tc-g button{position:absolute;right:2px;top:2px;width:22px;height:22px;border:0;border-radius:50%;background:#fff;color:#b33;font-size:12px;cursor:pointer;padding:0}
 @media (max-width:760px){#linkEd .tc-main{flex-direction:column}#linkEd .tc-side{width:auto}#linkEd .tc-az{grid-template-columns:repeat(9,1fr)}}
-#linkEd .le-tabs{display:flex;gap:6px;margin-top:10px}
+#linkEd .le-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#linkEd .tr-body{overflow:auto;padding:12px 22px;touch-action:pan-y}
+#linkEd .tr-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#f6f7fa;margin-bottom:6px}
+#linkEd .tr-row b{display:block;font:600 16px system-ui;color:#222}
+#linkEd .tr-row span{display:block;font:13px system-ui;color:#666;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#linkEd .tr-row>div{min-width:0}
+#linkEd .tr-empty{color:#777;font:15px system-ui;padding:20px 0;text-align:center}
 #linkEd .le-tab{appearance:none;border:0;background:#eef0f5;color:#333;font:600 15px system-ui;padding:9px 16px;border-radius:10px;cursor:pointer;touch-action:manipulation}
 #linkEd .le-tab.on{background:#1d2330;color:#fff}
 #linkEd .le-pane{display:flex;flex-direction:column;min-height:0;flex:1}
@@ -728,6 +734,21 @@ const LINK_GROUPS = [
 ];
 SLIDES[3] = { custom: 'links', title: 'Links' };
 SLIDES[100] = { custom: 'gallery', title: 'Photo Gallery' };
+/* deleted links kept on this board: [{ n, u, g }] (g = the group it was in); one entry per web address */
+const TRASH_KEY = 'mm-links-trash-v1';
+function trashGet() { try { const v = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function trashSet(list) { try { localStorage.setItem(TRASH_KEY, JSON.stringify(list)); } catch (e) {} }
+// links in `before` that are missing from `after` go to the trash; anything now live again leaves it
+function trashDiff(before, after) {
+  const key = u => String(u).trim().toLowerCase(), live = new Set();
+  after.forEach(col => col.forEach(g => g.links.forEach(l => live.add(key(l[1])))));
+  const list = trashGet().filter(t => !live.has(key(t.u))), have = new Set(list.map(t => key(t.u)));
+  before.forEach(col => col.forEach(g => g.links.forEach(l => {
+    const k = key(l[1]); if (live.has(k) || have.has(k) || !/^https?:\/\/\S+\.\S+/.test(String(l[1]).trim())) return;
+    have.add(k); list.push({ n: String(l[0]).trim(), u: String(l[1]).trim(), g: g.t });
+  })));
+  trashSet(list);
+}
 // links can be edited from the Settings button; saved per board, defaults above
 function linkGroups() {
   try { const v = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); if (Array.isArray(v)) return v; } catch (e) {}
@@ -1073,6 +1094,7 @@ function sharedApply(s) {
   let links = null;
   if (Array.isArray(s.links)) links = s.links.map(col => (Array.isArray(col) ? col : []).map(g => ({ ...g,
     links: (Array.isArray(g.links) ? g.links : []).filter(l => Array.isArray(l) && /^https?:\/\//.test(String(l[1]))).map(l => [String(l[0]), String(l[1])]) })));
+  trashDiff(linkGroups(), links || LINK_GROUPS);
   put(LINK_KEY, links);
   const mine = gmGet(); if (!(mine && mine.type === 'upload')) put(GM_KEY, s.gm && s.gm.type === 'theme' ? { type: 'theme', id: String(s.gm.id) } : null);
   put(HAND_KEY, s.hand && typeof s.hand === 'object' ? s.hand : null);
@@ -1136,9 +1158,11 @@ function openLinkEditor(tab) {
   const data = JSON.parse(JSON.stringify(linkGroups()));
   const ov = document.createElement('div'); ov.id = 'linkEd';
   ov.innerHTML = `<div class="le-panel"><header><h2>Settings</h2>
-      <div class="le-tabs"><button class="le-tab on" data-t="links">Links</button><button class="le-tab" data-t="bg">Good Morning background</button><button class="le-tab" data-t="teach">Teach letters</button><button class="le-tab" data-t="photos">Photos</button><button class="le-tab" data-t="sync">Sync</button><button class="le-tab" data-t="help">Help</button></div></header>
+      <div class="le-tabs"><button class="le-tab on" data-t="links">Links</button><button class="le-tab" data-t="trash">Deleted links</button><button class="le-tab" data-t="bg">Good Morning background</button><button class="le-tab" data-t="teach">Teach letters</button><button class="le-tab" data-t="photos">Photos</button><button class="le-tab" data-t="sync">Sync</button><button class="le-tab" data-t="help">Help</button></div></header>
     <div class="le-pane" data-p="links"><p class="le-hint">Edit names and web addresses, add or remove links.</p><div class="le-body"></div>
       <footer><button class="btn le-reset">Restore original links</button><span style="flex:1"></span><button class="btn le-cancel">Cancel</button><button class="btn on le-save">Save</button></footer></div>
+    <div class="le-pane" data-p="trash" hidden><p class="le-hint">Links removed from this board, by you or by a sync. Put one back, or delete it for good.</p><div class="tr-body"></div>
+      <footer><button class="btn tr-clear">Delete all for good</button><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div>
     <div class="le-pane" data-p="bg" hidden><p class="le-hint">Pick a background for the Good Morning slide, or use your own picture. It changes right away.</p><div class="bg-body"></div>
       <footer><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div>
     <div class="le-pane" data-p="teach" hidden><div class="teach-body"></div>
@@ -1173,7 +1197,7 @@ function openLinkEditor(tab) {
         <li>Days before today already have their counter; drag today's counter from the Tools box into its day.</li></ul></section>
       <section><h3>Settings</h3><ul>
         <li>Open Settings with the gear on the <b>Links</b> slide (slide 2).</li>
-        <li><b>Links:</b> rename, add or remove link buttons. <b>Good Morning background:</b> pick a theme or use your own picture.</li>
+        <li><b>Links:</b> rename, add or remove link buttons. Removed links wait in <b>Deleted links</b>, where you can put them back. <b>Good Morning background:</b> pick a theme or use your own picture.</li>
         <li><b>Photos:</b> add or delete photos for the Photo Gallery (last slide). On Chrome, Edge or a Chromebook you can choose a folder so the photos are kept as normal files; otherwise they're saved in this browser.</li>
         <li><b>Sync:</b> save this board's links, background theme and learned handwriting to GitHub so every other board picks them up the next time it loads. Photos and your own background picture stay on this board.</li>
         <li>Without Sync, settings are saved on this board's browser only.</li></ul></section>
@@ -1211,12 +1235,38 @@ function openLinkEditor(tab) {
   draw();
   const close = () => ov.remove();
   ov.querySelector('.le-cancel').onclick = close;
-  ov.querySelector('.le-reset').onclick = () => { try { localStorage.removeItem(LINK_KEY); } catch (e) {} close(); show(idx); toast('Original links restored'); };
+  ov.querySelector('.le-reset').onclick = () => { trashDiff(linkGroups(), LINK_GROUPS); try { localStorage.removeItem(LINK_KEY); } catch (e) {} close(); show(idx); toast('Original links restored'); };
   ov.querySelector('.le-save').onclick = () => {
     data.forEach(col => col.forEach(g => { g.links = g.links.filter(l => l[0].trim() && /^https?:\/\/\S+\.\S+/.test(l[1].trim())).map(l => [l[0].trim(), l[1].trim()]); }));
+    trashDiff(linkGroups(), data);
     try { localStorage.setItem(LINK_KEY, JSON.stringify(data)); } catch (e) {}
     close(); show(idx); toast('Links saved');
   };
+  // Deleted links tab
+  const trBody = ov.querySelector('.tr-body');
+  const drawTrash = () => {
+    const list = trashGet(); trBody.innerHTML = '';
+    if (!list.length) { trBody.innerHTML = '<div class="tr-empty">No deleted links.</div>'; return; }
+    list.forEach(t => {
+      const row = document.createElement('div'); row.className = 'tr-row';
+      row.innerHTML = `<div><b></b><span></span></div><button class="btn on tr-back">Put back</button><button class="btn le-del" title="Delete for good">✕</button>`;
+      row.querySelector('b').textContent = t.n; row.querySelector('span').textContent = `${t.g || 'Links'} · ${t.u}`;
+      const drop = () => trashSet(trashGet().filter(x => x.u !== t.u));
+      row.querySelector('.tr-back').onclick = () => {
+        // back into its old group, on the board and in the open editor
+        [JSON.parse(JSON.stringify(linkGroups())), data].forEach((set, i) => {
+          const gs = set.flat(), g = gs.find(x => x.t === t.g) || gs[0]; if (!g) return;
+          if (!g.links.some(l => l[1].trim().toLowerCase() === t.u.toLowerCase())) g.links.push([t.n, t.u]);
+          if (!i) try { localStorage.setItem(LINK_KEY, JSON.stringify(set)); } catch (e) {}
+        });
+        drop(); draw(); drawTrash(); show(idx); toast('Link put back');
+      };
+      row.querySelector('.le-del').onclick = () => { drop(); drawTrash(); };
+      trBody.appendChild(row);
+    });
+  };
+  drawTrash();
+  ov.querySelector('.tr-clear').onclick = () => { trashSet([]); drawTrash(); };
   document.body.appendChild(ov);
 }
 function renderLinks() {
