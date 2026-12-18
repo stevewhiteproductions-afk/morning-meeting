@@ -1,1 +1,212 @@
-{"v":1,"updated":null}
+{
+ "v": 1,
+ "updated": "2026-12-18T01:54:15.331Z",
+ "links": [
+  [
+   {
+    "t": "Morning & Music",
+    "c": "#e8743b",
+    "bg": "#fdebe1",
+    "links": [
+     [
+      "Mr. B Good Morning",
+      "https://www.youtube.com/watch?v=QLu8IoOvmqs"
+     ],
+     [
+      "Fruit Rhythms",
+      "https://www.youtube.com/watch?v=1ou50NJlA2A"
+     ],
+     [
+      "Clap the Rhythm – Stevie Wonder",
+      "https://www.youtube.com/watch?v=_f4QbRRbTH0"
+     ],
+     [
+      "Body Percussion – Soda Pop",
+      "https://www.youtube.com/watch?v=5jQ6aKnUXOo&list=PLqotNo_cLY82KPSZwQW58hhEn4dyEKPPH"
+     ],
+     [
+      "12 Months of the Year",
+      "https://www.youtube.com/watch?v=5VhfMBsYo5M"
+     ],
+     [
+      "7 Days A Week",
+      "https://www.youtube.com/watch?v=3tx0rvuXIRg"
+     ],
+     [
+      "Today's Weather ULS",
+      "https://news.n2y.com/Activity/TodaysWeather"
+     ]
+    ]
+   },
+   {
+    "t": "Move & Breathe",
+    "c": "#2e9e6b",
+    "bg": "#e2f5ea",
+    "links": [
+     [
+      "Yoga – Moovelee",
+      "https://www.youtube.com/channel/UCsSS5kMpKCaJ_HhTM9-HKHg/videos"
+     ],
+     [
+      "DJ Raphi Warm Up",
+      "https://www.youtube.com/watch?v=gkw0JCdZO90"
+     ],
+     [
+      "Bubble Bounce Mindfulness",
+      "https://www.youtube.com/watch?v=UEuFi9PxKuo"
+     ],
+     [
+      "Scarf Tracing",
+      "https://www.youtube.com/playlist?list=PLwGtjXFG1DbgF9nWycIKPcAFA5M4vIeCl"
+     ],
+     [
+      "Snoopy Jazz Mood Background",
+      "https://www.youtube.com/@SoopyJazzMood/featured"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "t": "Social Stories",
+    "c": "#d6457a",
+    "bg": "#fbe4ee",
+    "links": [
+     [
+      "A Little Spot of Kindness",
+      "https://www.youtube.com/watch?v=6kTsQKccuyY"
+     ],
+     [
+      "Kindness Song",
+      "https://www.youtube.com/watch?v=Zz1OFZbEP0g"
+     ],
+     [
+      "Mr. Mike – Be Polite",
+      "https://www.youtube.com/@yourfriendmrmike"
+     ],
+     [
+      "MYOB",
+      "https://www.youtube.com/@yourfriendmrmike"
+     ]
+    ]
+   },
+   {
+    "t": "Timers",
+    "c": "#6d5bd0",
+    "bg": "#ece8fb",
+    "links": [
+     [
+      "Countdown Studio",
+      "https://www.youtube.com/@countdownstudio101/playlists"
+     ],
+     [
+      "Mr. Timer",
+      "https://www.youtube.com/@MrTimer"
+     ],
+     [
+      "Go Noodle Timers",
+      "https://www.youtube.com/@SoopyJazzMood/featured"
+     ]
+    ]
+   },
+   {
+    "t": "Letters & Sounds",
+    "c": "#c99a06",
+    "bg": "#fdf3d0",
+    "links": [
+     [
+      "Alphabet Bingo",
+      "https://wordwall.net/resource/4934968/alphabet-bingo"
+     ],
+     [
+      "Phonics Man – Alphabet Song",
+      "https://www.youtube.com/results?search_query=phonics+man+alphabet+song"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "t": "Math",
+    "c": "#1f7ac2",
+    "bg": "#e0eefa",
+    "links": [
+     [
+      "Counting to 100 – Numberock",
+      "https://numberock.com/lessons/counting-100-big-numbers/"
+     ],
+     [
+      "Numberblocks",
+      "https://www.youtube.com/channel/UCPlwvN0w4qFSP1FllALB92w"
+     ],
+     [
+      "Number Lines",
+      "https://mathsbot.com/tools/numberLine"
+     ],
+     [
+      "Number Line 2",
+      "https://numberline.school/"
+     ],
+     [
+      "Ten Frame – Cool Math",
+      "https://www.coolmath4kids.com/manipulatives/ten-frame"
+     ],
+     [
+      "Number of the Day – Topmarks",
+      "https://www.topmarks.co.uk/learning-to-count/todays-number-up-to-20"
+     ],
+     [
+      "Red / Yellow Counters",
+      "https://toytheater.com/two-color-counter-ten-frame/"
+     ],
+     [
+      "Hartman + Facts",
+      "https://www.youtube.com/watch?v=uRoJ5E-Xx9s"
+     ],
+     [
+      "Compose & Decompose",
+      "https://www.youtube.com/watch?v=G05AgnEGmgw"
+     ],
+     [
+      "Scratch Garden",
+      "https://www.youtube.com/watch?v=362JVVvgYPE"
+     ],
+     [
+      "Fractions – Scratch Garden",
+      "https://www.youtube.com/watch?v=362JVVvgYPE"
+     ],
+     [
+      "Numberblocks Addition",
+      "https://www.youtube.com/watch?v=ZztFcOfqPWs"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "t": "Science",
+    "c": "#3a9a2f",
+    "bg": "#e6f4dc",
+    "links": [
+     [
+      "Mystery Science",
+      "https://mysteryscience.com/home"
+     ],
+     [
+      "Scholastic",
+      "https://mysteryscience.com/home"
+     ],
+     [
+      "Science Spin",
+      "https://mysteryscience.com/home"
+     ]
+    ]
+   }
+  ]
+ ],
+ "gm": {
+  "type": "theme",
+  "id": "winter"
+ },
+ "hand": null
+}
