@@ -264,6 +264,13 @@ body.has-tray #trayBtn{display:inline-flex}
 #linkEd .le-pane{display:flex;flex-direction:column;min-height:0;flex:1}
 #linkEd .le-pane[hidden]{display:none}
 #linkEd .le-hint{margin:10px 22px 0;color:#666;font:15px system-ui}
+#linkEd .sy-body{overflow:auto;padding:14px 22px;touch-action:pan-y;font:15px system-ui;color:#333}
+#linkEd .sy-body h3{margin:16px 0 6px;font:700 17px system-ui;color:#222}
+#linkEd .sy-body p{margin:6px 0;line-height:1.4}
+#linkEd .sy-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#linkEd .sy-row input{flex:1;min-width:240px;font:15px system-ui;padding:10px 12px;border:2px solid #c9cdd8;border-radius:10px}
+#linkEd .sy-status{margin-top:10px;font:600 15px system-ui;color:#1d6b3a;min-height:20px}
+#linkEd .sy-status.err{color:#b3261e}
 #linkEd .bg-body{overflow:auto;padding:12px 22px;touch-action:pan-y}
 #linkEd .bg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 #linkEd .bg-t{appearance:none;border:3px solid transparent;border-radius:12px;background:#f3f4f8;padding:4px;cursor:pointer;text-align:center;touch-action:manipulation}
@@ -1053,11 +1060,83 @@ function buildPhotoSettings(box) {
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
   draw();
 }
+/* ---------- shared settings: links, background theme and learned handwriting live in shared.json in the GitHub repo ---------- */
+const GH_REPO = 'stevewhiteproductions-afk/morning-meeting', GH_FILE = 'shared.json', GH_TOKEN_KEY = 'mm-gh-token', SHARED_SEEN_KEY = 'mm-shared-seen';
+function sharedSnapshot() {
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const gm = get(GM_KEY);
+  // an uploaded background picture stays on this board (the repo is public)
+  return { v: 1, updated: new Date().toISOString(), links: get(LINK_KEY), gm: gm && gm.type === 'theme' ? gm : null, hand: get(HAND_KEY) };
+}
+function sharedApply(s) {
+  const put = (k, v) => { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); };
+  let links = null;
+  if (Array.isArray(s.links)) links = s.links.map(col => (Array.isArray(col) ? col : []).map(g => ({ ...g,
+    links: (Array.isArray(g.links) ? g.links : []).filter(l => Array.isArray(l) && /^https?:\/\//.test(String(l[1]))).map(l => [String(l[0]), String(l[1])]) })));
+  put(LINK_KEY, links);
+  const mine = gmGet(); if (!(mine && mine.type === 'upload')) put(GM_KEY, s.gm && s.gm.type === 'theme' ? { type: 'theme', id: String(s.gm.id) } : null);
+  put(HAND_KEY, s.hand && typeof s.hand === 'object' ? s.hand : null);
+}
+// on load: if GitHub has settings this board hasn't seen yet, take them and reload once
+async function sharedPull(manual) {
+  try {
+    const r = await fetch(GH_FILE + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+    const s = await r.json();
+    if (!s || !s.updated) return 'empty';
+    if (!manual && localStorage.getItem(SHARED_SEEN_KEY) === s.updated) return 'same';
+    sharedApply(s); localStorage.setItem(SHARED_SEEN_KEY, s.updated);
+    location.reload(); return 'applied';
+  } catch (e) { return 'error'; }
+}
+async function sharedPush(token) {
+  const api = `https://api.github.com/repos/${GH_REPO}/contents/${GH_FILE}`;
+  const h = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+  let cur;
+  try { cur = await fetch(api, { headers: h, cache: 'no-store' }); } catch (e) { throw new Error('Could not reach GitHub from here'); }
+  if (cur.status === 401) throw new Error('GitHub did not accept that token');
+  if (!cur.ok && cur.status !== 404) throw new Error('GitHub error ' + cur.status);
+  const sha = cur.ok ? (await cur.json()).sha : undefined;
+  const snap = sharedSnapshot(), bytes = new TextEncoder().encode(JSON.stringify(snap, null, 1));
+  let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  const r = await fetch(api, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Board settings saved from the app', content: btoa(bin), sha }) });
+  if (r.status === 401) throw new Error('GitHub did not accept that token');
+  if (r.status === 403 || r.status === 404) throw new Error('That token is not allowed to write to this repository');
+  if (!r.ok) throw new Error('GitHub error ' + r.status);
+  try { localStorage.setItem(SHARED_SEEN_KEY, snap.updated); } catch (e) {}
+}
+setTimeout(sharedPull, 0);
+function buildSyncSettings(body) {
+  const tok = () => { try { return localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (e) { return ''; } };
+  body.innerHTML = `<p>Share this board's <b>links</b>, <b>background theme</b> and <b>learned handwriting</b> with every other board. Photos and your own background picture stay on this board.</p>
+    <h3>Get the shared settings</h3>
+    <p>Every board checks GitHub when the app loads. You can also check right now.</p>
+    <div class="sy-row"><button class="btn sy-pull">Load shared settings now</button></div>
+    <h3>Save this board's settings for everyone</h3>
+    <p>Needs a GitHub access token, entered once on this board. Other boards pick up the change within a few minutes, the next time they load.</p>
+    <div class="sy-row"><input class="sy-token" type="password" autocomplete="off" placeholder="GitHub access token"><button class="btn sy-forget">Forget token</button></div>
+    <div class="sy-row"><button class="btn on sy-push">Save to GitHub</button></div>
+    <div class="sy-status"></div>`;
+  const inp = body.querySelector('.sy-token'), st = body.querySelector('.sy-status');
+  const say = (m, err) => { st.textContent = m; st.classList.toggle('err', !!err); };
+  if (tok()) inp.placeholder = 'Token saved on this board';
+  body.querySelector('.sy-forget').onclick = () => { try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {} inp.value = ''; inp.placeholder = 'GitHub access token'; say('Token removed from this board'); };
+  body.querySelector('.sy-pull').onclick = async () => {
+    say('Checking…'); const r = await sharedPull(true);
+    if (r === 'empty') say('Nothing has been saved to GitHub yet'); else if (r === 'error') say('Could not load the shared settings', true);
+  };
+  body.querySelector('.sy-push').onclick = async e => {
+    const t = inp.value.trim() || tok(); if (!t) { say('Enter a GitHub access token first', true); return; }
+    e.target.disabled = true; say('Saving…');
+    try { await sharedPush(t); try { localStorage.setItem(GH_TOKEN_KEY, t); } catch (x) {} inp.value = ''; inp.placeholder = 'Token saved on this board'; say('Saved. Other boards will get it within a few minutes.'); }
+    catch (err) { say(err.message, true); }
+    e.target.disabled = false;
+  };
+}
 function openLinkEditor(tab) {
   const data = JSON.parse(JSON.stringify(linkGroups()));
   const ov = document.createElement('div'); ov.id = 'linkEd';
   ov.innerHTML = `<div class="le-panel"><header><h2>Settings</h2>
-      <div class="le-tabs"><button class="le-tab on" data-t="links">Links</button><button class="le-tab" data-t="bg">Good Morning background</button><button class="le-tab" data-t="teach">Teach letters</button><button class="le-tab" data-t="photos">Photos</button><button class="le-tab" data-t="help">Help</button></div></header>
+      <div class="le-tabs"><button class="le-tab on" data-t="links">Links</button><button class="le-tab" data-t="bg">Good Morning background</button><button class="le-tab" data-t="teach">Teach letters</button><button class="le-tab" data-t="photos">Photos</button><button class="le-tab" data-t="sync">Sync</button><button class="le-tab" data-t="help">Help</button></div></header>
     <div class="le-pane" data-p="links"><p class="le-hint">Edit names and web addresses, add or remove links.</p><div class="le-body"></div>
       <footer><button class="btn le-reset">Restore original links</button><span style="flex:1"></span><button class="btn le-cancel">Cancel</button><button class="btn on le-save">Save</button></footer></div>
     <div class="le-pane" data-p="bg" hidden><p class="le-hint">Pick a background for the Good Morning slide, or use your own picture. It changes right away.</p><div class="bg-body"></div>
@@ -1065,6 +1144,8 @@ function openLinkEditor(tab) {
     <div class="le-pane" data-p="teach" hidden><div class="teach-body"></div>
       <footer><span class="teach-note">Examples are saved on this board.</span><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div>
     <div class="le-pane" data-p="photos" hidden><p class="le-hint">Photos for the Photo Gallery slide (the last slide). They show up right away.</p><div class="ph-body"></div>
+      <footer><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div>
+    <div class="le-pane" data-p="sync" hidden><div class="sy-body"></div>
       <footer><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div>
     <div class="le-pane" data-p="help" hidden><div class="help-body">
       <section><h3>Moving around</h3><ul>
@@ -1094,7 +1175,8 @@ function openLinkEditor(tab) {
         <li>Open Settings with the gear on the <b>Links</b> slide (slide 2).</li>
         <li><b>Links:</b> rename, add or remove link buttons. <b>Good Morning background:</b> pick a theme or use your own picture.</li>
         <li><b>Photos:</b> add or delete photos for the Photo Gallery (last slide). On Chrome, Edge or a Chromebook you can choose a folder so the photos are kept as normal files; otherwise they're saved in this browser.</li>
-        <li>Settings are saved on this board's browser only.</li></ul></section>
+        <li><b>Sync:</b> save this board's links, background theme and learned handwriting to GitHub so every other board picks them up the next time it loads. Photos and your own background picture stay on this board.</li>
+        <li>Without Sync, settings are saved on this board's browser only.</li></ul></section>
     </div><footer><button class="btn le-forget">Forget learned handwriting</button><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div></div>`;
   ov.querySelectorAll('.le-tab').forEach(t => t.onclick = () => {
     ov.querySelectorAll('.le-tab').forEach(x => x.classList.toggle('on', x === t));
@@ -1105,6 +1187,7 @@ function openLinkEditor(tab) {
   ov.querySelector('.le-forget').onclick = () => { handForget(); toast('Learned handwriting cleared'); };
   buildBgPicker(ov.querySelector('.bg-body'));
   buildPhotoSettings(ov.querySelector('.ph-body'));
+  buildSyncSettings(ov.querySelector('.sy-body'));
   if (typeof tab === 'string') { const t = ov.querySelector(`.le-tab[data-t="${tab}"]`); if (t) t.click(); }
   const body = ov.querySelector('.le-body');
   const draw = () => {
