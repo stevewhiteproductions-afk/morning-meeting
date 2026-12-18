@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-18T02:02:18.653Z",
+ "updated": "2026-12-18T02:08:04.864Z",
  "links": [
   [
    {
@@ -208,5 +208,58 @@
   "type": "theme",
   "id": "winter"
  },
- "hand": null
+ "hand": null,
+ "trash": [
+  {
+   "n": "Counting to 20 – Numberock",
+   "u": "https://numberock.com/lessons/count-to-20/",
+   "g": "Math"
+  },
+  {
+   "n": "Numberblocks Counting to 20",
+   "u": "https://www.youtube.com/watch?v=vpA5wuraL4Y",
+   "g": "Math"
+  },
+  {
+   "n": "Friends of 10 – Hartman",
+   "u": "https://www.youtube.com/watch?v=73av5oijolU",
+   "g": "Math"
+  },
+  {
+   "n": "How Do Animals Move?",
+   "u": "https://www.youtube.com/watch?v=k7arwPm8Qgg",
+   "g": "Science"
+  },
+  {
+   "n": "Mystery Science – Push & Pull",
+   "u": "https://mysteryscience.com/pushes/mystery-1/pushes-pulls/103",
+   "g": "Science"
+  },
+  {
+   "n": "Woodpeckers Peck – Mystery Science",
+   "u": "https://mysteryscience.com/animal-secrets/mystery-1/animal-needs-food/115",
+   "g": "Science"
+  },
+  {
+   "n": "Apple Decompose Video",
+   "u": "https://www.youtube.com/watch?v=tyR3LHr6EwU",
+   "g": "Science"
+  },
+  {
+   "n": "Apple in Water Video",
+   "u": "https://www.youtube.com/watch?v=DOHcavIIOYs",
+   "g": "Science"
+  },
+  {
+   "n": "Life Cycle Video",
+   "u": "https://www.youtube.com/watch?v=g4JMkBWpj9M",
+   "g": "Science"
+  },
+  {
+   "n": "Apple Picking Song – Danny Go",
+   "u": "https://www.youtube.com/watch?v=pR2zQiE_e1A",
+   "g": "Science"
+  }
+ ],
+ "purged": []
 }
