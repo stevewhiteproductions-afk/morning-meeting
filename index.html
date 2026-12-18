@@ -738,16 +738,32 @@ SLIDES[100] = { custom: 'gallery', title: 'Photo Gallery' };
 const TRASH_KEY = 'mm-links-trash-v1';
 function trashGet() { try { const v = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function trashSet(list) { try { localStorage.setItem(TRASH_KEY, JSON.stringify(list)); } catch (e) {} }
+// web addresses deleted for good, so a sync doesn't bring them back from another board's list
+const PURGE_KEY = 'mm-links-purged-v1', urlKey = u => String(u).trim().toLowerCase();
+function purgedGet() { try { const v = JSON.parse(localStorage.getItem(PURGE_KEY) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } }
+function purgedSet(list) { try { localStorage.setItem(PURGE_KEY, JSON.stringify([...new Set(list)].slice(-500))); } catch (e) {} }
+function trashPurge(urls) { const ks = new Set(urls.map(urlKey)); trashSet(trashGet().filter(t => !ks.has(urlKey(t.u)))); purgedSet([...purgedGet(), ...ks]); }
+// fold another board's deleted links into this board's list
+function trashMerge(theirs, theirPurged) {
+  const purged = new Set([...purgedGet(), ...(Array.isArray(theirPurged) ? theirPurged.map(String) : [])]), have = new Set(), list = [];
+  [...trashGet(), ...(Array.isArray(theirs) ? theirs : [])].forEach(t => {
+    if (!t || !/^https?:\/\/\S+\.\S+/.test(String(t.u).trim())) return;
+    const k = urlKey(t.u); if (purged.has(k) || have.has(k)) return;
+    have.add(k); list.push({ n: String(t.n), u: String(t.u).trim(), g: String(t.g || '') });
+  });
+  trashSet(list); purgedSet([...purged]);
+}
 // links in `before` that are missing from `after` go to the trash; anything now live again leaves it
 function trashDiff(before, after) {
-  const key = u => String(u).trim().toLowerCase(), live = new Set();
+  const key = urlKey, live = new Set(), added = new Set();
   after.forEach(col => col.forEach(g => g.links.forEach(l => live.add(key(l[1])))));
   const list = trashGet().filter(t => !live.has(key(t.u))), have = new Set(list.map(t => key(t.u)));
   before.forEach(col => col.forEach(g => g.links.forEach(l => {
     const k = key(l[1]); if (live.has(k) || have.has(k) || !/^https?:\/\/\S+\.\S+/.test(String(l[1]).trim())) return;
-    have.add(k); list.push({ n: String(l[0]).trim(), u: String(l[1]).trim(), g: g.t });
+    have.add(k); added.add(k); list.push({ n: String(l[0]).trim(), u: String(l[1]).trim(), g: g.t });
   })));
   trashSet(list);
+  if (added.size) purgedSet(purgedGet().filter(k => !added.has(k)));   // deleted again: it may be listed again
 }
 // links can be edited from the Settings button; saved per board, defaults above
 function linkGroups() {
@@ -1087,13 +1103,14 @@ function sharedSnapshot() {
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const gm = get(GM_KEY);
   // an uploaded background picture stays on this board (the repo is public)
-  return { v: 1, updated: new Date().toISOString(), links: get(LINK_KEY), gm: gm && gm.type === 'theme' ? gm : null, hand: get(HAND_KEY) };
+  return { v: 1, updated: new Date().toISOString(), links: get(LINK_KEY), gm: gm && gm.type === 'theme' ? gm : null, hand: get(HAND_KEY), trash: trashGet(), purged: purgedGet() };
 }
 function sharedApply(s) {
   const put = (k, v) => { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); };
   let links = null;
   if (Array.isArray(s.links)) links = s.links.map(col => (Array.isArray(col) ? col : []).map(g => ({ ...g,
     links: (Array.isArray(g.links) ? g.links : []).filter(l => Array.isArray(l) && /^https?:\/\//.test(String(l[1]))).map(l => [String(l[0]), String(l[1])]) })));
+  trashMerge(s.trash, s.purged);
   trashDiff(linkGroups(), links || LINK_GROUPS);
   put(LINK_KEY, links);
   const mine = gmGet(); if (!(mine && mine.type === 'upload')) put(GM_KEY, s.gm && s.gm.type === 'theme' ? { type: 'theme', id: String(s.gm.id) } : null);
@@ -1129,7 +1146,7 @@ async function sharedPush(token) {
 setTimeout(sharedPull, 0);
 function buildSyncSettings(body) {
   const tok = () => { try { return localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (e) { return ''; } };
-  body.innerHTML = `<p>Share this board's <b>links</b>, <b>background theme</b> and <b>learned handwriting</b> with every other board. Photos and your own background picture stay on this board.</p>
+  body.innerHTML = `<p>Share this board's <b>links</b>, <b>deleted links</b>, <b>background theme</b> and <b>learned handwriting</b> with every other board. Photos and your own background picture stay on this board.</p>
     <h3>Get the shared settings</h3>
     <p>Every board checks GitHub when the app loads. You can also check right now.</p>
     <div class="sy-row"><button class="btn sy-pull">Load shared settings now</button></div>
@@ -1161,7 +1178,7 @@ function openLinkEditor(tab) {
       <div class="le-tabs"><button class="le-tab on" data-t="links">Links</button><button class="le-tab" data-t="trash">Deleted links</button><button class="le-tab" data-t="bg">Good Morning background</button><button class="le-tab" data-t="teach">Teach letters</button><button class="le-tab" data-t="photos">Photos</button><button class="le-tab" data-t="sync">Sync</button><button class="le-tab" data-t="help">Help</button></div></header>
     <div class="le-pane" data-p="links"><p class="le-hint">Edit names and web addresses, add or remove links.</p><div class="le-body"></div>
       <footer><button class="btn le-reset">Restore original links</button><span style="flex:1"></span><button class="btn le-cancel">Cancel</button><button class="btn on le-save">Save</button></footer></div>
-    <div class="le-pane" data-p="trash" hidden><p class="le-hint">Links removed from this board, by you or by a sync. Put one back, or delete it for good.</p><div class="tr-body"></div>
+    <div class="le-pane" data-p="trash" hidden><p class="le-hint">Links removed by you or by a sync. Put one back, or delete it for good. This list is shared with other boards when you sync.</p><div class="tr-body"></div>
       <footer><button class="btn tr-clear">Delete all for good</button><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div>
     <div class="le-pane" data-p="bg" hidden><p class="le-hint">Pick a background for the Good Morning slide, or use your own picture. It changes right away.</p><div class="bg-body"></div>
       <footer><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div>
@@ -1199,7 +1216,7 @@ function openLinkEditor(tab) {
         <li>Open Settings with the gear on the <b>Links</b> slide (slide 2).</li>
         <li><b>Links:</b> rename, add or remove link buttons. Removed links wait in <b>Deleted links</b>, where you can put them back. <b>Good Morning background:</b> pick a theme or use your own picture.</li>
         <li><b>Photos:</b> add or delete photos for the Photo Gallery (last slide). On Chrome, Edge or a Chromebook you can choose a folder so the photos are kept as normal files; otherwise they're saved in this browser.</li>
-        <li><b>Sync:</b> save this board's links, background theme and learned handwriting to GitHub so every other board picks them up the next time it loads. Photos and your own background picture stay on this board.</li>
+        <li><b>Sync:</b> save this board's links, deleted links, background theme and learned handwriting to GitHub so every other board picks them up the next time it loads. Photos and your own background picture stay on this board.</li>
         <li>Without Sync, settings are saved on this board's browser only.</li></ul></section>
     </div><footer><button class="btn le-forget">Forget learned handwriting</button><span style="flex:1"></span><button class="btn on le-done">Done</button></footer></div></div>`;
   ov.querySelectorAll('.le-tab').forEach(t => t.onclick = () => {
@@ -1252,6 +1269,7 @@ function openLinkEditor(tab) {
       row.innerHTML = `<div><b></b><span></span></div><button class="btn on tr-back">Put back</button><button class="btn le-del" title="Delete for good">✕</button>`;
       row.querySelector('b').textContent = t.n; row.querySelector('span').textContent = `${t.g || 'Links'} · ${t.u}`;
       const drop = () => trashSet(trashGet().filter(x => x.u !== t.u));
+      const purge = () => trashPurge([t.u]);
       row.querySelector('.tr-back').onclick = () => {
         // back into its old group, on the board and in the open editor
         [JSON.parse(JSON.stringify(linkGroups())), data].forEach((set, i) => {
@@ -1261,12 +1279,12 @@ function openLinkEditor(tab) {
         });
         drop(); draw(); drawTrash(); show(idx); toast('Link put back');
       };
-      row.querySelector('.le-del').onclick = () => { drop(); drawTrash(); };
+      row.querySelector('.le-del').onclick = () => { purge(); drawTrash(); };
       trBody.appendChild(row);
     });
   };
   drawTrash();
-  ov.querySelector('.tr-clear').onclick = () => { trashSet([]); drawTrash(); };
+  ov.querySelector('.tr-clear').onclick = () => { trashPurge(trashGet().map(t => t.u)); drawTrash(); };
   document.body.appendChild(ov);
 }
 function renderLinks() {
